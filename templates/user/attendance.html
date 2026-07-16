@@ -1,0 +1,319 @@
+{% extends "user/base.html" %}
+{% set active = "attendance" %}
+
+{% block content %}
+  <!-- Flash Messages -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        {% if category == 'success' %}
+          <!-- Success Alert (Auto-hide after 3 seconds) -->
+          <div id="successAlert" class="alert-success" style="position:fixed; top:20px; left:50%; transform:translateX(-50%); z-index:9999; min-width:300px; box-shadow:0 4px 12px rgba(0,0,0,0.15); animation:slideDown 0.3s ease;">
+            {{ message }}
+          </div>
+        {% elif category == 'danger' or category == 'error' %}
+          <!-- Error Alert (Auto-hide after 3 seconds) -->
+          <div id="errorAlert" class="alert-error" style="position:fixed; top:20px; left:50%; transform:translateX(-50%); z-index:9999; min-width:300px; box-shadow:0 4px 12px rgba(0,0,0,0.15); animation:slideDown 0.3s ease;">
+            {{ message }}
+          </div>
+        {% elif category == 'warning' %}
+          <!-- Warning Alert (Auto-hide after 3 seconds) -->
+          <div id="warningAlert" style="position:fixed; top:20px; left:50%; transform:translateX(-50%); z-index:9999; min-width:300px; background:#fff6cc; border:1px solid #f2e6a2; color:#9b7e00; padding:12px 14px; border-radius:14px; font-weight:700; box-shadow:0 4px 12px rgba(0,0,0,0.15); animation:slideDown 0.3s ease;">
+            {{ message }}
+          </div>
+        {% else %}
+          <!-- Info Alert (Auto-hide after 3 seconds) -->
+          <div id="infoAlert" style="position:fixed; top:20px; left:50%; transform:translateX(-50%); z-index:9999; min-width:300px; background:#e8f4ff; border:1px solid #b3d9ff; color:#0056b3; padding:12px 14px; border-radius:14px; font-weight:700; box-shadow:0 4px 12px rgba(0,0,0,0.15); animation:slideDown 0.3s ease;">
+            {{ message }}
+          </div>
+        {% endif %}
+      {% endfor %}
+      <script>
+        setTimeout(function() {
+          const successAlert = document.getElementById('successAlert');
+          const errorAlert = document.getElementById('errorAlert');
+          const warningAlert = document.getElementById('warningAlert');
+          const infoAlert = document.getElementById('infoAlert');
+          
+          [successAlert, errorAlert, warningAlert, infoAlert].forEach(alert => {
+            if (alert) {
+              alert.style.animation = 'fadeOut 0.3s ease';
+              setTimeout(() => alert.remove(), 300);
+            }
+          });
+        }, 3000);
+      </script>
+      <style>
+        @keyframes fadeOut {
+          from { opacity: 1; transform: translateX(-50%) translateY(0); }
+          to { opacity: 0; transform: translateX(-50%) translateY(-10px); }
+        }
+      </style>
+    {% endif %}
+  {% endwith %}
+
+  <h1 class="page-title">Attendance History</h1>
+  <p class="page-sub">Track your attendance and working hours</p>
+
+  <!-- Check In/Out Card -->
+  <div class="card pad" style="margin-bottom:20px;background:linear-gradient(135deg,var(--brown1),var(--brown2));color:#fff;">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;">
+      <div>
+        <h2 style="font-size:20px;margin:0 0 8px;color:#fff;">Today's Attendance</h2>
+        <p style="margin:0;opacity:0.9;font-size:14px;" id="currentTime">Loading...</p>
+        <p style="margin:6px 0 0;opacity:0.85;font-size:13px;" id="todayStatus">{{ d.today_status }}</p>
+      </div>
+      <div id="attendanceButtons" style="display:flex;gap:12px;flex-wrap:wrap;">
+        <button id="checkInBtn" class="btn" style="background:#fff;color:var(--brown1);padding:12px 24px;border-radius:12px;font-weight:700;cursor:pointer;border:none;box-shadow:0 4px 12px rgba(0,0,0,0.2);{% if d.today_checked_in %}display:none;{% endif %}">
+          🟢 Check In
+        </button>
+        <button id="checkOutBtn" class="btn" style="background:#fff;color:var(--brown1);padding:12px 24px;border-radius:12px;font-weight:700;cursor:pointer;border:none;box-shadow:0 4px 12px rgba(0,0,0,0.2);{% if not d.today_checked_in or d.today_checked_out %}display:none;{% endif %}">
+          🔴 Check Out
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-4" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+    <div class="card pad kpi">
+      <div class="kpi-top"><div class="badge-icon">✅</div></div>
+      <label>Present Days</label>
+      <div class="value">{{ d.attendance_stats.present }}</div>
+    </div>
+
+    <div class="card pad kpi">
+      <div class="kpi-top"><div class="badge-icon">⛔</div></div>
+      <label>Absent Days</label>
+      <div class="value">{{ d.attendance_stats.absent }}</div>
+    </div>
+
+    <div class="card pad kpi">
+      <div class="kpi-top"><div class="badge-icon">🟡</div></div>
+      <label>Late Arrivals</label>
+      <div class="value">{{ d.attendance_stats.late }}</div>
+    </div>
+  </div>
+
+  <!-- Today's Attendance Details Table -->
+  {% if d.today_checked_in %}
+  <div class="card" style="margin-top:20px;">
+    <div class="card-header">
+      <h2 class="page-title" style="margin:0;">Today's Attendance Details</h2>
+    </div>
+    <div class="table-responsive">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Check In Time</th>
+            <th>Check Out Time</th>
+            <th>Total Hours</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style="font-weight:600;">{{ d.today_date }}</td>
+            <td>
+              <span class="pill success">{{ d.today_check_in }}</span>
+            </td>
+            <td>
+              {% if d.today_check_out %}
+                <span class="pill success">{{ d.today_check_out }}</span>
+              {% else %}
+                <span class="pill warning">Still Working</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if d.today_total_hours %}
+                <span style="font-weight:700;color:#6f4e3f;">{{ d.today_total_hours }}</span>
+              {% else %}
+                <span style="color:#9b8f86;">-</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if d.today_is_late %}
+                <span class="pill warning">⏰ Late</span>
+              {% else %}
+                <span class="pill success">✓ On Time</span>
+              {% endif %}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Attendance History Table -->
+  <div class="card" style="margin-top:20px;">
+    <div class="card-header">
+      <h2 class="page-title" style="margin:0;">Attendance History</h2>
+    </div>
+    <div class="table-responsive">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Check In</th>
+            <th>Check Out</th>
+            <th>Total Hours</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if d.attendance_records %}
+            {% for record in d.attendance_records %}
+            <tr>
+              <td style="font-weight:600;">
+                {{ record.attendance_date.strftime('%b %d, %Y') if record.attendance_date else 'N/A' }}
+              </td>
+              <td>
+                {% if record.check_in %}
+                  <span class="pill success">
+                    {{ (record.check_in|string)[0:5] }}
+                  </span>
+                {% else %}
+                  <span style="color:#9b8f86;">-</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if record.check_out %}
+                  <span class="pill success">
+                    {{ (record.check_out|string)[0:5] }}
+                  </span>
+                {% else %}
+                  <span style="color:#9b8f86;">-</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if record.total_hours and record.total_hours != 'N/A' %}
+                  <span style="font-weight:700;color:#6f4e3f;">{{ record.total_hours }}</span>
+                {% else %}
+                  <span style="color:#9b8f86;">-</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if record.status == 'present' %}
+                  {% if record.check_in and record.check_in|string > '09:00:00' %}
+                    <span class="pill warning">⏰ Late</span>
+                  {% else %}
+                    <span class="pill success">✓ Present</span>
+                  {% endif %}
+                {% elif record.status == 'absent' %}
+                  <span class="pill danger">✗ Absent</span>
+                {% elif record.status == 'leave' %}
+                  <span class="pill" style="background:#e9f8ef;border-color:#bfe8cf;color:#2f8c52;">📄 Leave</span>
+                {% else %}
+                  <span class="pill">{{ record.status }}</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="5" style="text-align:center;padding:40px;color:#9b8f86;">
+                No attendance records found for this month.
+              </td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    // Update current time
+    function updateTime() {
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      const dateStr = now.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+      document.getElementById('currentTime').textContent = dateStr + ' - ' + timeStr;
+    }
+    setInterval(updateTime, 1000);
+    updateTime();
+
+    // Check In Button
+    const checkInBtn = document.getElementById('checkInBtn');
+    if(checkInBtn) {
+      checkInBtn.addEventListener('click', async function() {
+        if(!confirm('Are you sure you want to check in?')) return;
+        
+        this.disabled = true;
+        this.textContent = '⏳ Processing...';
+        
+        try {
+          const response = await fetch('/api/attendance/check-in', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' }
+          });
+          
+          const data = await response.json();
+          
+          if(data.success) {
+            // Redirect to show flash message
+            window.location.href = '/user/attendance?message=Checked in successfully at ' + data.check_in_time + '&type=success';
+          } else {
+            // Redirect with error message
+            window.location.href = '/user/attendance?message=' + encodeURIComponent(data.message) + '&type=error';
+          }
+        } catch(error) {
+          console.error('Error:', error);
+          window.location.href = '/user/attendance?message=An error occurred. Please try again.&type=error';
+        }
+      });
+    }
+
+    // Check Out Button
+    const checkOutBtn = document.getElementById('checkOutBtn');
+    if(checkOutBtn) {
+      checkOutBtn.addEventListener('click', async function() {
+        if(!confirm('Are you sure you want to check out?')) return;
+        
+        this.disabled = true;
+        this.textContent = '⏳ Processing...';
+        
+        try {
+          const response = await fetch('/api/attendance/check-out', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' }
+          });
+          
+          const data = await response.json();
+          
+          if(data.success) {
+            // Redirect to show flash message
+            window.location.href = '/user/attendance?message=Checked out successfully at ' + data.check_out_time + '&type=success';
+          } else {
+            // Redirect with error message
+            window.location.href = '/user/attendance?message=' + encodeURIComponent(data.message) + '&type=error';
+          }
+        } catch(error) {
+          console.error('Error:', error);
+          window.location.href = '/user/attendance?message=An error occurred. Please try again.&type=error';
+        }
+      });
+    }
+
+    // Display URL parameter messages as flash alerts
+    const urlParams = new URLSearchParams(window.location.search);
+    const message = urlParams.get('message');
+    const type = urlParams.get('type');
+    if (message && type) {
+      const alertDiv = document.createElement('div');
+      alertDiv.id = type === 'success' ? 'successAlert' : 'errorAlert';
+      alertDiv.className = type === 'success' ? 'alert-success' : 'alert-error';
+      alertDiv.style.cssText = 'position:fixed; top:20px; left:50%; transform:translateX(-50%); z-index:9999; min-width:300px; box-shadow:0 4px 12px rgba(0,0,0,0.15); animation:slideDown 0.3s ease;';
+      alertDiv.textContent = decodeURIComponent(message);
+      document.body.appendChild(alertDiv);
+      
+      setTimeout(function() {
+        alertDiv.style.animation = 'fadeOut 0.3s ease';
+        setTimeout(() => alertDiv.remove(), 300);
+      }, 3000);
+      
+      // Clean URL
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+  </script>
+{% endblock %}

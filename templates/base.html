@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}HR System{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/user.css') }}">
+
+    <!-- Keycloak.js library from Keycloak server -->
+    <!-- Keycloak.js from CDN (latest version) -->
+
+    <!-- Our custom Keycloak initialization script -->
+    <script src="{{ url_for('static', filename='js/keycloak-init.js') }}"></script>
+
+    <style>
+        /* باقي الـ CSS بتاعك زي ما هو */
+        .auth-container { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: var(--bg); padding: 20px; }
+        .auth-card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 40px; width: 100%; max-width: 420px; border: 1px solid var(--line); }
+        /* ... باقي الستايلات زي ما هي ... */
+
+        /* Navbar Styles */
+        .main-navbar {
+            background: var(--card);
+            border-bottom: 1px solid var(--line);
+            padding: 12px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: var(--shadow);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .navbar-brand {
+            font-size: 20px;
+            font-weight: 700;
+            color: #6f4e3f;
+        }
+
+        .navbar-user {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            font-size: 14px;
+            color: #6e625a;
+        }
+
+        .navbar-user .user-name {
+            font-weight: 600;
+        }
+
+        .btn-logout {
+            background: #c93a3a;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 13px;
+            cursor: pointer;
+            border: none;
+        }
+
+        .btn-logout:hover {
+            background: #a83232;
+        }
+
+        /* Flash alerts styles */
+        .alert-success, .alert-error, .alert-warning, .alert-info {
+            padding: 16px 20px;
+            margin-bottom: 16px;
+            border-radius: 6px;
+            font-size: 14px;
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            max-width: 400px;
+            z-index: 2000;
+            animation: slideDown 0.3s ease-out;
+        }
+        .alert-success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .alert-error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .alert-warning { background: #fff3cd; color: #856404; border: 1px solid #ffeeba; }
+        .alert-info { background: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; }
+        @keyframes slideDown {
+            from { transform: translateY(-20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        @keyframes fadeOut {
+            from { opacity: 1; }
+            to { opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, msg in messages %}
+                <div class="alert-{{ 'success' if category == 'success' else 'error' if category in ['danger', 'error'] else 'warning' if category == 'warning' else 'info' }}">{{ msg }}</div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <!-- Navbar - يظهر بس لو المستخدم مسجل دخول -->
+    {% if session.user_id %}
+    <nav class="main-navbar">
+        <div class="navbar-brand">
+            🔐 HR Management System
+        </div>
+        <div class="navbar-user">
+            <span>مرحباً، <span class="user-name">{{ session.user_name or session.email }}</span></span>
+            <button id="logout-btn" class="btn-logout">تسجيل الخروج</button>
+        </div>
+    </nav>
+    {% endif %}
+
+    <!-- Main Content -->
+    <div class="page-content">
+        {% block content %}{% endblock %}
+    </div>
+
+    <!-- Auto-hide flash messages -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const alerts = document.querySelectorAll('.alert-success, .alert-error, .alert-warning, .alert-info');
+            alerts.forEach(function(alert) {
+                setTimeout(function() {
+                    alert.style.animation = 'fadeOut 0.5s ease-out forwards';
+                    setTimeout(function() { alert.remove(); }, 500);
+                }, 3000);
+            });
+        });
+    </script>
+    <script src="{{ config['KEYCLOAK_URL'] }}/js/keycloak.js"></script>
+</body>
+</html>

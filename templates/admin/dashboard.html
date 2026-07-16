@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Admin Panel</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/user.css') }}">
+</head>
+<body>
+    <div class="layout">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="brand">
+                <span>👥 HR System</span>
+            </div>
+
+            <nav class="nav">
+                <a href="{{ url_for('admin_dashboard') }}" class="active">
+                    <span class="icon">📊</span>
+                    Dashboard
+                </a>
+                <a href="{{ url_for('admin_employees') }}">
+                    <span class="icon">👥</span>
+                    Employees
+                </a>
+                <a href="{{ url_for('admin_user_import') }}">
+                    <span class="icon">📥</span>
+                    User Import
+                </a>
+                <a href="{{ url_for('admin_attendance') }}">
+                    <span class="icon">📅</span>
+                    Attendance
+                </a>
+                <a href="{{ url_for('admin_leaves') }}">
+                    <span class="icon">📄</span>
+                    Leaves
+                </a>
+                <a href="{{ url_for('admin_payroll') }}">
+                    <span class="icon">💰</span>
+                    Payroll
+                </a>
+                <a href="{{ url_for('admin_announcements') }}">
+                    <span class="icon">📢</span>
+                    Announcements
+                </a>
+                <a href="{{ url_for('logout') }}">
+                    <span class="icon">🚪</span>
+                    Logout
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="avatar">AD</div>
+                <div style="flex:1; min-width:0;">
+                    <div style="font-weight:600; font-size:14px; color:#6e625a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                        {{ session.user_name }}
+                    </div>
+                    <div style="font-size:11px; color:#9b8f86;">Administrator</div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main">
+            <!-- Welcome Message Alert -->
+            {% if welcome_message %}
+            <div class="alert-success" style="position:fixed; top:20px; left:50%; transform:translateX(-50%); z-index:9999; min-width:300px; max-width:500px; text-align:center; animation:slideDown 0.3s ease;">
+                {{ welcome_message }}
+            </div>
+            <script>
+                setTimeout(function() {
+                    const alert = document.querySelector('.alert-success');
+                    if (alert) {
+                        alert.style.animation = 'fadeOut 0.5s ease-out forwards';
+                        setTimeout(() => alert.remove(), 500);
+                    }
+                }, 3000);
+            </script>
+            <style>
+                @keyframes slideDown {
+                    from { opacity: 0; transform: translateX(-50%) translateY(-20px); }
+                    to { opacity: 1; transform: translateX(-50%) translateY(0); }
+                }
+                @keyframes fadeOut {
+                    from { opacity: 1; }
+                    to { opacity: 0; }
+                }
+            </style>
+            {% endif %}
+
+            <div class="header-hero">
+                <h1>Dashboard</h1>
+                <p>Welcome back! Here's an overview of your HR system.</p>
+            </div>
+
+            <!-- KPI Cards -->
+            <div class="grid-4">
+                <div class="card pad kpi">
+                    <div class="kpi-top">
+                        <label>Total Employees</label>
+                        <div class="badge-icon">👥</div>
+                    </div>
+                    <div class="value">{{ total_employees }}</div>
+                    <div class="sub">↑ +12 this month</div>
+                </div>
+
+                <div class="card pad kpi">
+                    <div class="kpi-top">
+                        <label>Today's Attendance</label>
+                        <div class="badge-icon">✅</div>
+                    </div>
+                    <div class="value">{{ today_attendance }}</div>
+                    <div class="sub">↑ 93.1% present</div>
+                </div>
+
+                <div class="card pad kpi">
+                    <div class="kpi-top">
+                        <label>Pending Leaves</label>
+                        <div class="badge-icon">📄</div>
+                    </div>
+                    <div class="value">{{ pending_leaves }}</div>
+                    <div class="sub">+3 new requests</div>
+                </div>
+
+                <div class="card pad kpi">
+                    <div class="kpi-top">
+                        <label>Monthly Payroll</label>
+                        <div class="badge-icon">💰</div>
+                    </div>
+                    <div class="value">${{ "%.0f"|format(monthly_payroll/1000) }}K</div>
+                    <div class="sub" style="color:#3dbb6a;">↑ +5.2%</div>
+                </div>
+            </div>
+
+            <!-- Recent Activity -->
+            <div class="card">
+                <div style="padding:18px 20px; border-bottom:1px solid var(--line);">
+                    <h2 class="page-title" style="margin:0; font-size:18px;">Recent Activity</h2>
+                </div>
+                <div style="padding:16px;">
+                    <div class="list">
+                        {% if recent_leaves %}
+                            {% for leave in recent_leaves %}
+                            <div class="list-item">
+                                <div style="display:flex; align-items:center; gap:12px; flex:1;">
+                                    <div class="avatar" style="width:42px; height:42px;">
+                                        {{ leave.first_name[0] }}{{ leave.last_name[0] }}
+                                    </div>
+                                    <div style="flex:1; min-width:0;">
+                                        <div class="title">{{ leave.first_name }} {{ leave.last_name }}</div>
+                                        <div class="time">{{ leave.leave_type }} leave • {{ leave.start_date }} to {{ leave.end_date }}</div>
+                                    </div>
+                                </div>
+                                {% if leave.status == 'approved' %}
+                                    <span class="pill" style="background:#dff8ea; border-color:#c9efd9; color:#2f8c52;">
+                                        Approved
+                                    </span>
+                                {% elif leave.status == 'pending' %}
+                                    <span class="pill" style="background:#fff6cc; border-color:#f2e6a2; color:#8b7b2c;">
+                                        Pending
+                                    </span>
+                                {% else %}
+                                    <span class="pill" style="background:#fde2e2; border-color:#f7c9c9; color:#c54949;">
+                                        Rejected
+                                    </span>
+                                {% endif %}
+                            </div>
+                            {% endfor %}
+                        {% else %}
+                            <div class="list-item">
+                                <div class="title" style="color:#9b8f86;">No recent activity</div>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Logout functionality
+        document.querySelector('.sidebar-footer').addEventListener('click', function(e) {
+            if(e.target.closest('.sidebar-footer') && confirm('Do you want to logout?')) {
+                window.location.href = "{{ url_for('logout') }}";
+            }
+        });
+    </script>
+</body>
+</html>

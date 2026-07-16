@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendance Logs - HR System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/user.css') }}">
+</head>
+<body>
+    <div class="layout">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="brand">
+                <span>👥 HR System</span>
+            </div>
+
+            <nav class="nav">
+                <a href="{{ url_for('admin_dashboard') }}">
+                    <span class="icon">📊</span>
+                    Dashboard
+                </a>
+                <a href="{{ url_for('admin_employees') }}">
+                    <span class="icon">👥</span>
+                    Employees
+                </a>
+                <a href="{{ url_for('admin_user_import') }}">
+                    <span class="icon">📥</span>
+                    User Import
+                </a>
+                <a href="{{ url_for('admin_attendance') }}" class="active">
+                    <span class="icon">📅</span>
+                    Attendance
+                </a>
+                <a href="{{ url_for('admin_leaves') }}">
+                    <span class="icon">📄</span>
+                    Leaves
+                </a>
+                <a href="{{ url_for('admin_payroll') }}">
+                    <span class="icon">💰</span>
+                    Payroll
+                </a>
+                <a href="{{ url_for('admin_announcements') }}">
+                    <span class="icon">📢</span>
+                    Announcements
+                </a>
+                <a href="{{ url_for('logout') }}">
+                    <span class="icon">🚪</span>
+                    Logout
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="avatar">AD</div>
+                <div style="flex:1; min-width:0;">
+                    <div style="font-weight:600; font-size:14px; color:#6e625a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                        {{ session.get('user_name', 'Admin') }}
+                    </div>
+                    <div style="font-size:11px; color:#9b8f86;">Administrator</div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main">
+            <div class="header-hero">
+                <h1>Attendance Logs</h1>
+                <p>Track and manage employee attendance records.</p>
+            </div>
+
+            <!-- Stats Cards -->
+            <div class="grid-4">
+                <div class="card pad kpi">
+                    <div class="kpi-top">
+                        <label>Total Present</label>
+                        <div class="badge-icon">✓</div>
+                    </div>
+                    <div class="value">{{ stats.total_present }}</div>
+                    <div class="sub success">{{ stats.attendance_percentage }}% attendance</div>
+                </div>
+                
+                <div class="card pad kpi">
+                    <div class="kpi-top">
+                        <label>Late Arrivals</label>
+                        <div class="badge-icon">⏰</div>
+                    </div>
+                    <div class="value">{{ stats.late_arrivals }}</div>
+                    <div class="sub warning">{{ stats.late_percentage }}% of staff</div>
+                </div>
+                
+                <div class="card pad kpi">
+                    <div class="kpi-top">
+                        <label>On Leave</label>
+                        <div class="badge-icon">🏖️</div>
+                    </div>
+                    <div class="value">{{ stats.on_leave }}</div>
+                    <div class="sub">Pre-approved</div>
+                </div>
+                
+                <div class="card pad kpi">
+                    <div class="kpi-top">
+                        <label>Average Hours</label>
+                        <div class="badge-icon">⏱️</div>
+                    </div>
+                    <div class="value">{{ stats.avg_hours }}</div>
+                    <div class="sub">Per employee</div>
+                </div>
+            </div>
+
+            <!-- Filters -->
+            <div class="card" style="margin-bottom: 20px;">
+                <div style="padding: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+                    <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center;">
+                        <label style="font-size: 14px; font-weight: 500; color: #6e625a;">Filter by:</label>
+                        <input type="date" id="dateInput" class="btn-small" value="{{ selected_date }}" style="padding: 8px 12px; cursor: pointer;">
+                        
+                        <select class="btn-secondary" id="departmentFilter" style="padding: 10px 16px; font-size: 14px; min-width: 180px;">
+                            <option value="all">All Departments</option>
+                            {% for dept in departments %}
+                            <option value="{{ dept['department_id'] }}" {% if department_filter == dept['department_id']|string %}selected{% endif %}>
+                                {{ dept['department_name'] }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <a href="{{ url_for('export_attendance_csv') }}" class="btn-small primary" style="text-decoration: none;">
+                        📥 Export Report
+                    </a>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Date picker functionality
+        const dateInput = document.getElementById('dateInput');
+        
+        dateInput.addEventListener('change', (e) => {
+            const url = new URL(window.location);
+            url.searchParams.set('date', e.target.value);
+            url.searchParams.set('page', '1');
+            window.location.href = url.toString();
+        });
+        
+        // Department filter
+        document.getElementById('departmentFilter').addEventListener('change', (e) => {
+            const url = new URL(window.location);
+            url.searchParams.set('department', e.target.value);
+            url.searchParams.set('page', '1');
+            window.location.href = url.toString();
+        });
+
+        // Logout functionality
+        document.querySelector('.sidebar-footer').addEventListener('click', function(e) {
+            if(e.target.closest('.sidebar-footer') && confirm('Do you want to logout?')) {
+                window.location.href = "{{ url_for('logout') }}";
+            }
+        });
+    </script>
+</body>
+</html>

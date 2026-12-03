@@ -118,6 +118,13 @@ This project is in its early stages. The structure and implementation details wi
 
 ## 📸 Preview
 
+<p>
+  <img src="screenshots/2-admin-dashboard.png" width="49%">
+  <img src="screenshots/3-employees.png" width="49%">
+  <img src="screenshots/4-leaves.png" width="49%">
+  <img src="screenshots/6-employee-salary.png" width="49%">
+</p>
+
 *UI screenshots and previews will be added soon*
 
 ---
